@@ -97,6 +97,9 @@ def _find_cpu_asset(prefix: str, suffix: str) -> Optional[Path]:
         timestamped_system_files = sorted(group_dir.glob("system_info_*.json"))
         if timestamped_system_files:
             return timestamped_system_files[0]
+        system_info_path = group_dir / "system.json"
+        if system_info_path.exists():
+            return system_info_path
     if prefix == "zf_63":
         report_name = {
             "_specspeedint.html": "CPU2017.001.intspeed.html",
@@ -106,6 +109,17 @@ def _find_cpu_asset(prefix: str, suffix: str) -> Optional[Path]:
         }.get(suffix)
         if report_name:
             report_path = group_dir / report_name
+            if report_path.exists():
+                return report_path
+    if prefix == "zf_30":
+        report_name = {
+            "_specspeedint.html": "CPU2017.020.intspeed.html",
+            "_specspeedfp.html": "CPU2017.022.fpspeed.html",
+            "_specrateint.html": "CPU2017.020.intrate.html",
+            "_specratefp.html": "CPU2017.020.fprate.html",
+        }.get(suffix)
+        if report_name:
+            report_path = group_dir / "spec17" / report_name
             if report_path.exists():
                 return report_path
     return None
@@ -346,7 +360,7 @@ def api_leaderboard(
         ]
 
     out = out.drop(columns=[first_rank_tmp, sort_rank_tmp], errors="ignore")
-    out = out.where(pd.notnull(out), None)
+    out = out.astype(object).where(pd.notnull(out), None)
 
     total = int(out.shape[0])
 

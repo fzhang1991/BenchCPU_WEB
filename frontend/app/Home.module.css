@@ -726,6 +726,19 @@
   transform: scale(0.93);
 }
 
+.aoEnumTable {
+  width: 100%;
+  min-width: 0;
+}
+
+.aoEnumTable td:last-child > div {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
 @media (max-width: 980px) {
 
   .heroCard,
@@ -831,6 +844,58 @@
   .previewImg {
     transform: scale(0.96);
   }
+}
+
+@media (max-width: 900px) {
+  .aoEnumTable {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto !important;
+  }
+
+  .aoEnumTable thead {
+    display: none;
+  }
+
+  .aoEnumTable tbody {
+    display: block;
+  }
+
+  .aoEnumTable tr {
+    display: block;
+    margin-bottom: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .aoEnumTable td {
+    display: grid;
+    grid-template-columns: minmax(88px, 30%) minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    vertical-align: top !important;
+    overflow-wrap: anywhere;
+  }
+
+  .aoEnumTable td::before {
+    content: attr(data-label);
+    color: #475569;
+    font-weight: 700;
+  }
+
+  .aoEnumTable td:last-child {
+    display: block;
+  }
+
+  .aoEnumTable td:last-child::before {
+    display: block;
+    margin-bottom: 6px;
+  }
+
 }
 
 @media (max-width: 560px) {

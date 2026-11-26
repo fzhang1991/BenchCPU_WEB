@@ -1,0 +1,397 @@
+\documentclass[namedate,webpdf,contemporary,large,nocrop,noinfo]{TBench-template}
+\usepackage[english]{babel}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{etoolbox}
+
+\makeatletter
+\patchcmd{\@maketitle}{\textbf{\color{jnlclr}DOI: \@DOI}}{}{}{\errmessage{Could not remove the
+publication DOI field}}
+\makeatother
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\journaltitle{BenchCouncil Transactions on Benchmarks, Standards and Evaluations}
+\copyrightyear{2026}
+\pubyear{2026}
+\appnotes{Original Article}
+\firstpage{1}
+
+\title[Beyond a Single Score]{Beyond a Single Score: Configuration-Space-Aware Evaluation of ARM and
+x86 Server Processors Using BenchCPU}
+\author{Anonymous Authors}
+\authormark{Anonymous Authors}
+
+\abstract{CPU leaderboards rank processors by a single score, but does a top rank reflect a stable
+  advantage across workloads and configurations, or merely performance under a particular set of
+  evaluation conditions? A single score cannot answer this or characterize uncertainty. To address
+  this, this study leverages Evaluatology-Based CPU Benchmark--BenchCPU to evaluate representative
+  ARM (Kunpeng 920) and x86 (Intel/AMD) server processors by adopting
+  \textbf{configuration space sampling and reporting performance distributions}.
+  For \textbf{traceability}, we  identify each processor and its host system and report workload
+  parameters (input size, thread count, compiler, and optimization level where available). Across
+  16 rounds of shared random configurations, pairwise comparisons use geometric
+  mean runtime ratios with pointwise t-based 95\% confidence intervals. Workload-level paired
+  two-sided t-tests on log ratios use Holm correction for multiple comparisons.
+  After correction, Intel is significantly faster than Kunpeng on 30 workloads, Kunpeng is
+  significantly faster on 11, and 13 show no statistically significant difference. EPYC is
+  significantly faster than Intel on 52 workloads (2 show no significant difference) and than
+  Kunpeng on all 54. Our analysis yields three \textbf{insights}: (1) Workload rankings can depend
+  on configuration: in the 924-point Intel--Kunpeng grid, 21 of 54 workloads have configurations
+  on both sides of a runtime ratio of one; (2) Workload-level directions are largely robust, but
+  not invariant, across sampling choices: seed 42 and seed 2 agree directionally on 51/54 workloads,
+  and grid medians agree with seed 42 on 51/54 and seed 2 on 50/54; and (3) Configuration sampling
+  reveals varying pipeline bottlenecks and feature-space regions beyond deterministic suites like
+  SPEC CPU2026: microarchitectural analysis of AMD EPYC 7543 shows variation across sampled
+  configurations. These findings demonstrate that scientifically rigorous processor comparisons
+  necessitate workload-specific distribution analysis, explicit system provenance, and
+  configuration sampling, rather than unconditional architectural rankings.}
+
+\keywords{CPU evaluation, ARM and x86, BenchCPU, configuration sensitivity, microarchitectural analysis}
+
+\maketitle
+
+\section{Introduction}
+
+Processor rankings are often communicated through an aggregate benchmark score. Aggregation is
+useful when the benchmark's workload mix and scoring rule match the intended use, but it can conceal
+the distribution of workload-level outcomes and the dependence of those outcomes on configuration.
+The geometric mean is the appropriate way to combine normalized performance ratios in many benchmark
+settings, but choosing a sound aggregate does not make the underlying workload and configuration
+choices irrelevant \cite{fleming1986}. More generally, sound benchmarking requires transparent
+experimental design, uncertainty reporting, and enough context to interpret the measured system
+\cite{hoefler2015}.
+
+Based on existing BenchCPU~\cite{benchcpu2026} measurements, we compare three server systems: Intel
+Xeon Gold 5120T, Huawei Kunpeng 920, and AMD EPYC 7543. We examine workload-level comparisons across
+the shared random configurations, a second seed, and a 924-point matched grid for the
+Intel--Kunpeng pair. We apply Holm correction to workload-level tests and use the supplied
+microarchitecture PCA visualization as context.
+
+The study makes three empirical contributions:
+\begin{itemize}
+\item Configuration affects workload rankings: 21 of 54 workloads in the 924-point Intel--Kunpeng
+grid have configurations on both sides of a runtime ratio of one.
+\item Workload-level directions are largely consistent across sampling strategies: seeds 42 and 2
+agree in direction on 51/54 workloads, and the grid agrees in direction with seeds 42 and 2 on
+51/54 and 50/54 workloads, respectively.
+\item The AMD EPYC 7543 microarchitectural data show varying pipeline bottlenecks and feature-space
+regions beyond those of deterministic suites such as SPEC CPU2026.
+\end{itemize}
+
+\section{Related Work}
+
+Benchmark summaries and their interpretation have long been discussed in computer architecture and
+performance evaluation. Fleming and Wallace showed why geometric means are appropriate for
+normalized benchmark ratios and why arithmetic means can mislead \cite{fleming1986}. Hoefler and
+Belli provide guidance on experimental design, statistical reporting, and interpretation for
+parallel systems \cite{hoefler2015}. These concerns motivate reporting effects and uncertainty at
+the workload level in addition to an aggregate score.
+
+BenchCPU evaluates CPU performance across open workload configurations rather than at one fixed
+point per workload \cite{benchcpu2026}. We use its measurements for pairwise system comparisons, a
+second random seed, the 924-point Intel--Kunpeng grid, and the available counter-based PCA analysis.
+SPEC CPU2026 is a standard suite developed
+around portability, validation, workload diversity, and reproducibility \cite{madhav2026spec}.
+
+\section{Experimental Data and Systems}
+\label{sec:methods}
+
+\subsection{Experimental Configuration}
+
+The configuration space varies the benchmark workload, input data scale, thread count, compiler,
+and optimization level. Table~\ref{tab:random-config} summarizes the random-sampling rules. Random
+configurations select values from this space; the grid uses matched combinations of parameter
+levels. Table~\ref{tab:grid-config} lists the grid levels and workload coverage.
+
+\begin{table*}[t]
+\caption{BenchCPU configuration space and random-sampling rules.\label{tab:random-config}}
+\small
+\begin{tabularx}{\textwidth}{@{}l c X X l@{}}
+\toprule
+Dimension & Symbol & Meaning & Sampling method & Scope \\
+\midrule
+Workload & $W$ & Benchmark program & Sample all 54 workloads in each round & All workloads \\
+Data scale & $D$ & Input data size parameter & Ten evenly spaced values in $[\mathrm{base},2\mathrm{base})$; randomly select one per round & All workloads \\
+Threads & $T$ & Number of parallel execution threads & Independently sample an integer from $[1,64]$ per workload and round & All workloads \\
+Compiler & $C_1$ & Compiler choice & Randomly choose Clang or GCC per round & C/C++ only \\
+Optimization & $C_2$ & Compiler optimization level & Randomly choose \texttt{-O1}, \texttt{-O2}, or \texttt{-O3} per round & C/C++ only \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table}[t]
+\caption{Parameter levels and workload coverage in the 924-point matched Intel--Kunpeng grid.
+\label{tab:grid-config}}
+\small
+\begin{tabularx}{\columnwidth}{@{}l X@{}}
+\toprule
+Dimension & Grid levels and coverage \\
+\midrule
+Workloads & 54 total: 20 C/C++ and 34 other workloads \\
+Input data size & Two workload-specific levels, used for all 54 workloads \\
+Threads & 1, 32, and 64, used for all 54 workloads \\
+Compiler & GCC and Clang for the 20 C/C++ workloads \\
+Optimization & \texttt{-O1}, \texttt{-O2}, and \texttt{-O3} for the 20 C/C++ workloads \\
+Configurations & 36 per C/C++ workload and 6 per other workload; $20\times36+34\times6=924$ pairs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Data sets}
+\label{sec:datasets}
+
+The primary data contain 54 workloads and 16 sampled configurations (rounds) per workload for each
+of the three systems. All three systems used identical seed-42 configurations, so round indices
+represent matched configurations.
+
+A second Intel--Kunpeng data set uses seed 2 and also contains 16 matched rounds for the same 54
+workloads. The grid contains 924 matched Intel--Kunpeng configuration pairs across the workloads
+listed in Table~\ref{tab:grid-config}.
+
+\subsection{Tested systems and software}
+
+Table~\ref{tab:systems} summarizes the host hardware and software environments. The Intel and AMD
+processor specifications are per CPU socket; each of those hosts contains two sockets. Memory
+capacity and reported bandwidth are host-level values.
+
+\begin{table*}[t]
+\caption{Tested host systems, processor configurations, and software environments.
+\label{tab:systems}}
+\small
+\begin{tabularx}{\textwidth}{@{}X X X X@{}}
+\toprule
+Host and CPU & OS and memory & Disk configuration & Software environment \\
+\midrule
+Huawei 2288H V5; Intel Xeon Gold 5120T; two sockets, 28 physical cores and 56 logical CPUs; 14 cores, 2.20--3.20 GHz, 105 W, and six DDR4-2400 channels per socket \cite{intel5120t} &
+Ubuntu 20.04; Linux 5.4.0-216-generic; ECC DDR4; 376 GiB; reported bandwidth 230.4 GB/s &
+System: 1$\times$1.8 TB (EFI+ext4); data: 7$\times$1.8 TB (XFS) &
+GCC 11.4.0; Clang 14.0.6; Python 3.8.10; OpenJDK 17.0.15; Go 1.24.5 \\
+Huawei TaiShan 200; Kunpeng 920; two sockets, 64 physical and 64 logical CPUs; host record: 32 cores per socket and up to 2.6 GHz &
+Ubuntu 22.04; Linux 6.5.0-15-generic; ECC DDR4; 384 GB; reported bandwidth 170.62 GB/s &
+System: 1$\times$1.8 TB (EFI+ext4); data: 7$\times$1.8 TB (XFS) &
+GCC 11.4.0; Clang 14.0.0; Python 3.11.5; OpenJDK 17.0.10; Go 1.24.5 \\
+Supermicro Super Server; AMD EPYC 7543; two sockets, 64 physical cores and 128 logical CPUs; 32 cores, 2.8--3.7 GHz, 225 W, and eight DDR4-3200 channels per socket \cite{amd7543} &
+Ubuntu 22.04; Linux 5.15.0-176-generic; ECC DDR4; 503 GiB; reported bandwidth 409.6 GB/s &
+System: 1$\times$1.8 TB (EFI+/boot+LVM); data: 1$\times$12.7 TB &
+GCC 11.4.0; Clang 14.0.0; Python 3.10.12; OpenJDK 17.0.18; Go 1.24.5 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The processor generations also differ: Intel lists the Xeon Gold 5120T as a Q3 2017 14-nm part, and
+AMD lists the EPYC 7543 as launched in March 2021 \cite{intel5120t,amd7543}. Published work
+describes the Kunpeng 920 family as a 7-nm design \cite{xia2021kunpeng}. These generation and
+process differences provide context for the tested systems but are not independently estimated
+causes of performance.
+
+Thread counts are absolute settings, not normalized to physical cores or logical CPUs. Across the
+tested configuration space, thread counts range from 1 to 64. Consequently, a 64-thread setting
+represents different fractions of available hardware on the three systems; on the Intel host it
+exceeds the number of logical CPUs, while on the EPYC host it uses half of the 128 logical CPUs.
+Runtime differences should therefore be interpreted as system-level outcomes under the tested
+settings, not as per-core architectural efficiency.
+
+The recorded compiler choices are GCC and Clang, with optimization levels O1, O2, and O3 in the
+applicable grid configurations. Compiler and runtime major versions are consistent across hosts:
+GCC 11, Clang 14, Python 3, OpenJDK 17, and Go 1.24 (Table~\ref{tab:systems}).
+
+\section{Statistical Methods}
+\label{sec:stats}
+
+\subsection{Workload-level effects}
+
+For workload $w$, matched configuration round $r$, and processor pair $A,B$, we define the log runtime ratio
+\begin{equation}
+d_{w,r}=\log\left(\frac{T_{A,w,r}}{T_{B,w,r}}\right).
+\end{equation}
+Negative values indicate that $A$ is faster; positive values indicate that $B$ is faster. The
+reported point estimate is $\exp(\bar d_w)$, the geometric-mean runtime ratio across the 16 matched
+configurations. A ratio below one means the numerator is faster.
+
+For each workload and pair, we use a two-sided paired t-test of $H_0:\mathbb{E}[d_{w,r}]=0$ based on
+the 16 configuration-level log ratios ($15$ degrees of freedom). We construct pointwise 95\% t
+confidence intervals for the mean log ratio and exponentiate their endpoints.
+
+For the seed-42 analysis, we apply Holm's step-down procedure to the family of 162 p-values
+comprising 54 workloads for each of the three processor pairs. Holm controls the family-wise error
+rate under arbitrary dependence \cite{holm1979}. The seed-2 Intel--Kunpeng analysis is a separately
+reported replication family of 54 tests. A workload is classified as significantly faster on one
+processor only when the corresponding Holm-adjusted p-value is below 0.05 and the mean log ratio has
+the appropriate sign. Non-significant results are not evidence of equivalence; the reported 95\%
+confidence intervals are pointwise.
+
+\subsection{Suite-level ratios and grid summaries}
+
+For each random-sample round, we average the 54 workload log ratios with equal workload weight. We
+report the exponentiated mean over rounds and a two-sided 95\% t interval over the 16 round-level
+suite averages.
+
+For the 924-point grid, we report each workload's median, minimum, and maximum
+$T_{Intel}/T_{Kunpeng}$ ratio and count a crossover when its range includes values both below and
+above one. For each recorded factor, we compare matched configurations that differ in that factor
+and report the fraction of resulting ratio multipliers outside [0.8, 1.25].
+
+\subsection{Microarchitecture evidence}
+
+The supplied presentation compares BenchCPU and SPEC CPU2026 points using the 17 metrics listed in
+Table~\ref{tab:micro-metrics}. The PCA visualization reports that the first eight components capture
+93\% of variance across its displayed all-round data. We reproduce the figure to compare the
+displayed points in the selected projections.
+
+\begin{table}[t]
+\caption{Metrics used in the supplied microarchitectural analysis.\label{tab:micro-metrics}}
+\small
+\begin{tabularx}{\columnwidth}{@{}l X@{}}
+\toprule
+Category & Performance metrics \\
+\midrule
+Instruction/cycle & IPC \\
+Cache & L1 instruction MPKI, L1 data MPKI, L2 MPKI, L3 MPKI \\
+Branch predictor & Branch MPKI \\
+Pipeline & Front-end, back-end, lost, and retiring fractions \\
+Instruction mix & Kernel, user, load, store, branch, and floating-point instruction fractions \\
+DRAM & Memory access (bytes per cycle) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Primary seed-42 comparisons}
+
+Table~\ref{tab:pairwise} reports the equal-workload suite ratios and workload-level Holm counts. For
+Intel versus Kunpeng, the suite-level runtime ratio is 0.671 (95\% CI: 0.656--0.686). After
+correction, Intel is significantly faster than Kunpeng on 30 workloads; Kunpeng is significantly
+faster than Intel on 11; and the remaining 13 show no statistically significant difference.
+
+EPYC was faster than Intel (Intel/EPYC ratio 2.586, 95\% CI: 2.538--2.636) and Kunpeng
+(Kunpeng/EPYC ratio 3.854, 95\% CI: 3.808--3.900). At the workload level, EPYC was
+significantly faster than Intel on 52 workloads, with two not significant; EPYC is significantly
+faster than Kunpeng on all 54.
+
+\begin{table*}[t]
+\caption{Seed-42 suite-level runtime ratios and Holm-adjusted workload results. Ratios are numerator
+runtime divided by denominator runtime; values below one mean the numerator is faster. Counts are
+workloads where the numerator is faster, the denominator is faster, and no significant difference is found,
+respectively.\label{tab:pairwise}}
+\small
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+Pair (numerator/denominator) & Ratio (95\% CI) & Holm-adjusted workload counts \\
+\midrule
+Intel / Kunpeng & 0.671 [0.656, 0.686] & 30 / 11 / 13 \\
+Intel / EPYC & 2.586 [2.538, 2.636] & 0 / 52 / 2 \\
+Kunpeng / EPYC & 3.854 [3.808, 3.900] & 0 / 54 / 0 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Second seed and agreement across sampling strategies}
+
+For seed 2, the Intel/Kunpeng suite ratio is 0.618 (95\% CI: 0.608--0.629). After Holm adjustment
+across its 54 workload tests, Intel is significantly faster than Kunpeng on 34 workloads; Kunpeng is
+significantly faster than Intel on 9; and the remaining 11 show no statistically significant
+difference. The seed-42 and seed-2 workload effect directions agree on 51/54 workloads, with
+Spearman correlation $\rho=0.937$ across log-ratio effect estimates (Figure~\ref{fig:agreement}).
+Effect directions and rankings are similar across samples, although individual workload conclusions
+can change.
+
+Comparing seed 42 with the grid median, directions agree on 51/54 workloads ($\rho=0.954$);
+comparing seed 2 with the grid, they agree on 50/54 ($\rho=0.968$). The correlations describe
+association in workload effect estimates, not agreement of configuration distributions or
+statistical significance.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{seed_grid_consistency.png}
+\caption{Per-workload log$_2$(T64/T65) ratios for random seeds 42 and 2 and the grid median, ordered
+by the seed-42 effect. The horizontal dashed line marks equal runtime. Workload names are red when
+the three methods do not agree on which processor is faster.
+\label{fig:agreement}}
+\end{figure*}
+
+\subsection{Configuration-level crossings and factor contrasts}
+
+In the matched grid, median ratios indicate that Intel is faster on 40 workloads and Kunpeng on 14.
+However, the minimum-to-maximum configuration range crosses a runtime ratio of one for 21/54
+workloads.
+For example, the Intel/Kunpeng ratio for \texttt{opencv\_benchmark.background\_sub} ranges from
+0.552 to 3.062, with a median of 0.843. This workload-level range illustrates a
+configuration-dependent rank reversal for this workload.
+
+Matched factor contrasts (Figure~\ref{fig:contrasts}) show that thread count has the broadest
+descriptive shifts in the processor ratio. Across 616 matched configuration contrasts spanning all
+54 workloads, each comparing a 1-thread setting with a 32- or 64-thread setting while holding other
+recorded parameters fixed, the median multiplier is 1.144 (IQR: 0.967--1.423), and 307 (49.8\%)
+fall outside [0.8, 1.25]. Input-size contrasts have
+median 0.972 (462 contrasts; IQR: 0.876--1.019), with 106 (22.9\%) outside that band. Compiler
+contrasts have median 1.000 (360; IQR: 0.983--1.013), with 8 (2.2\%) outside; optimization contrasts
+have median 0.999 (480; IQR: 0.983--1.012), with 8 (1.7\%) outside.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{grid_parameter_effects.png}
+\caption{Matched grid contrasts by configuration dimension, expressed as the multiplicative change
+in the Intel/Kunpeng runtime ratio between levels. One denotes no relative change. Boxes show the
+interquartile range and whiskers the 5th--95th percentiles; this is descriptive, not
+inferential.\label{fig:contrasts}}
+\end{figure}
+
+\subsection{Microarchitectural context and SPEC CPU2026}
+
+Figure~\ref{fig:pca} reproduces the all-round PCA scatter from the supplied presentation. The plot
+is based on the 17 listed counter-derived metrics and reports 93\% cumulative variance for its first
+eight components. The point clouds provide a visual comparison of the sampled BenchCPU
+configurations with the SPEC CPU2026 points in selected principal-component projections. In the
+first four principal components, BenchCPU points span a broader range than SPEC CPU2026 points,
+indicating greater coverage in these projected dimensions.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{microarchitecture_pca_spec_benchcpu.png}
+\caption{PCA visualization supplied with the study, comparing displayed SPEC CPU2026 and BenchCPU
+  points across selected components of the 17-feature microarchitecture space. The first eight
+  components account for 93\% of displayed variance.\label{fig:pca}}
+\end{figure*}
+
+\section{Discussion}
+
+\subsection{What the results establish}
+
+The tested systems have different workload-level runtime ratios, and the matched Intel--Kunpeng
+grid contains configurations on both sides of a tie ratio for 21 workloads. An aggregate score
+summarizes a chosen workload and configuration distribution but does not show these workload-level
+ranges. Seed and grid comparisons show that effect directions are generally, though not completely,
+consistent across the available sampling strategies.
+
+\subsection{System and compiler interpretation}
+
+The systems differ in core count, simultaneous multithreading, memory channels, power limits, clock
+ranges, and operating systems. The listed compiler and runtime major versions are consistent across
+hosts (Table~\ref{tab:systems}). Thread counts are absolute rather than normalized, so a common
+count does not represent a common proportion of resources. To support traceability, we report the
+specific CPU models, server platforms, software environments, and workload parameters used in the
+comparisons.
+
+\section{Conclusion}
+
+Using existing BenchCPU measurements, we compared three named server systems across 54 workloads, a
+16-round random sample, a second Intel--Kunpeng seed, and a 924-point matched Intel--Kunpeng grid.
+After Holm adjustment, Intel was significantly faster than Kunpeng on 30 workloads, Kunpeng was
+significantly faster on 11, and 13 showed no statistically significant difference. The second seed
+agreed in effect direction on 51/54 workloads, while the grid showed configuration crossovers on
+21/54. Thread-level matched contrasts had larger descriptive shifts in the processor ratio than
+compiler or optimization contrasts in this grid.
+
+The results support reporting workload-specific effects, uncertainty, and configuration provenance
+alongside aggregate scores.
+
+\bibliographystyle{TBench}
+\bibliography{BenchCPU-TBench-Manuscript}
+
+\end{document}

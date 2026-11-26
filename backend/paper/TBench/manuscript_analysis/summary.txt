@@ -1,0 +1,11 @@
+Intel/Kunpeng: equal-workload GM Tleft/Tright=0.6711, 95% CI [0.6564, 0.6862]
+Intel/EPYC: equal-workload GM Tleft/Tright=2.5863, 95% CI [2.5375, 2.6360]
+Kunpeng/EPYC: equal-workload GM Tleft/Tright=3.8536, 95% CI [3.8080, 3.8998]
+Seed2 Intel/Kunpeng: equal-workload GM Tleft/Tright=0.6184, 95% CI [0.6082, 0.6286]
+Intel/Kunpeng: Holm (global 162): left faster=30, right faster=11, not significant=13
+Intel/EPYC: Holm (global 162): left faster=0, right faster=52, not significant=2
+Kunpeng/EPYC: Holm (global 162): left faster=0, right faster=54, not significant=0
+Seed42/seed2 direction agreement: 51/54
+Seed42/grid direction agreement: 51/54
+Seed2/grid direction agreement: 50/54
+Grid configurations: 924 paired points; 21/54 workloads cross ratio 1

@@ -21,6 +21,7 @@ BenchCPU now uses automatic file discovery based on `backend/leaderboard_data/da
 	- `zf_<cpu_file_key>_system_info.json`
 	- `zf_<cpu_file_key>.png` (preferred)
 	- Compatible fallback plot names: `zf_<cpu_file_key>_workload_distribution.png`, `zf_<cpu_file_key>_avg_round_normal.png`, `zf_<cpu_file_key>_normal_plot.png`
+	- In grouped CPU folders, system metadata can also use `system_info_*.json` or `system.json`.
 
 ### Add a New CPU
 
